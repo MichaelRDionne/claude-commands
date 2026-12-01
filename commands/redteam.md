@@ -53,11 +53,47 @@ Label the banner with the seats that answered. A banner naming a seat that quiet
 
 Every red-team output reports exactly three sections:
 
-1. **Risky assumptions (max 3)** — fragile or unverified premises.
-2. **Hidden invariant violations and failure modes** — concrete edge cases, rule-precedence collisions, state desync, and statutory or trademark exposure.
+1. **Risky assumptions** — fragile or unverified premises, each carrying a severity tag.
+2. **Hidden invariant violations and failure modes** — concrete edge cases, rule-precedence collisions, state desync, and statutory or trademark exposure. Same tags.
 3. **Concrete drop-in fix** — the exact replacement code, configuration, or text. A theoretical critique with no working replacement does not count as a finding.
 
-Capping assumptions at three is deliberate. An unbounded list is how a red team launders low-confidence guesses into the same register as the one real defect.
+### Severity tags replace the item cap
+
+An earlier version of this file capped assumptions at three. That cap was aimed at a real problem. An unbounded list launders low-confidence guesses into the same register as the one real defect. The cap is retired anyway, because it was the wrong instrument for the job. A hard count forces the seat to choose between a fourth genuine P0 and obedience, and the seat obeys.
+
+Tag every item instead:
+
+- `[P0]` — safety, data loss, credential exposure, destructive mutation, unrecoverable state.
+- `[P1]` — operational or logic failure: races, unhandled timeouts, parser crashes, schema drift, silent partial failure on realistic input.
+- `[P2]` — edge case or contract drift: non-fatal boundaries, leaks under load, brittle coupling.
+- `[P3]` — nit.
+
+The tag does the triage the cap was reaching for, and it still works at a finding count of eleven.
+
+**Budget each item to one or two sentences: mechanism, then consequence.** This is the constraint that actually binds, because prose and code compete for the same output tokens. A red team that narrates twelve assumptions at length has nothing left for section 3, which is the only section that fixes anything. Skip the speculative cosmic-ray cases.
+
+### Remediation collisions
+
+Name every case where fixing one finding naively violates another finding's invariant. A review that lists ten independent fixes which cannot all be applied has quietly moved the integration problem to the reader.
+
+### One patch per file
+
+Emit a single unified, syntactically complete replacement block per target file or function. One diff per finding is the failure mode: fragmented diffs collide on line offsets and contradict each other's state assumptions, and the reader finds out at apply time.
+
+Never ship a placeholder where code goes. `// ... rest of code ...` and `# TODO: implement remaining items` turn a review into homework.
+
+Above each block, write one comment line mapping the findings it resolves. That line is what lets a later reader check whether finding six was ever actually fixed.
+
+### Preserve the caller contract
+
+When a downstream executor applies the fix rather than the reviewer:
+
+- `[P0]` and `[P1]` fixes keep existing function signatures, CLI flags, and schema keys, unless the signature is itself the defect.
+- A `[P2]` fix that changes an external caller contract ships as an optional backwards-compatible guard.
+
+### When a finding is not yours to close
+
+A finding that turns on a legal, business, or pricing decision is marked `DECISION NEEDED`, with vetted options. Never invent procedural authority for a call you do not have.
 
 ## On ensemble size
 
